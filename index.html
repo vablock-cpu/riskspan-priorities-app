@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#faf9f5">
+<title>RiskSpan Priorities</title>
+<style>
+:root{--bg:#faf9f5;--card:#fff;--bg2:#f0eee6;--border:#e3e0d6;--text:#1f1e1b;--text2:#55534c;--muted:#8a877e;--accent:#d97757;--shadow:rgba(0,0,0,.06)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:17px;margin:0 10px 0 0;white-space:nowrap}
+.seg{display:flex;gap:2px;background:var(--bg2);border-radius:8px;padding:3px}
+.seg button{border:0;background:transparent;font:inherit;font-size:13px;padding:5px 10px;border-radius:6px;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px var(--shadow)}
+.spacer{flex:1}
+.btn{border:1px solid var(--border);background:var(--card);font:inherit;font-size:13px;padding:5px 11px;border-radius:7px;cursor:pointer;color:var(--text)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#status{font-size:12px;color:var(--muted)}
+#status.err{color:#a3401f}
+main{padding:14px}
+.board{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:20px}
+.col{flex:0 0 320px;background:var(--bg2);border-radius:12px;padding:10px}
+.flat{max-width:720px;margin:0 auto}
+.col h2{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--text2);margin:2px 4px 10px;display:flex;justify-content:space-between}
+.grp{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px var(--shadow)}
+.card.pri-high{border-left:3px solid #d0623f}.card.pri-med{border-left:3px solid #d9a441}.card.pri-low{border-left:3px solid #9fb3c3}
+.card.cur{box-shadow:inset 0 0 0 1px #93b4e6}
+.row{display:flex;gap:10px;align-items:flex-start}
+.cb{flex:0 0 18px;height:18px;border:2px solid #b9b6ac;border-radius:5px;cursor:pointer;margin-top:1px}
+.cb.on{background:var(--accent);border-color:var(--accent)}
+.title{font-weight:600;cursor:text;flex:1}
+.done .title{text-decoration:line-through;color:var(--muted)}
+.note{color:var(--text2);margin:4px 0 0 28px;cursor:text;font-size:13px}
+.note.empty{color:var(--muted);font-style:italic}
+.sec{font-size:11px;color:var(--muted);margin:0 0 4px 28px}
+.subs{margin:6px 0 0 28px}
+.sub{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:3px 0}
+.sub .cb{flex-basis:15px;height:15px;border-width:1.5px}
+.sub.done span.t{text-decoration:line-through;color:var(--muted)}
+.sub span.t{cursor:text;flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0 28px}
+.chip{font-size:11.5px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);border-radius:999px;padding:1px 9px;cursor:pointer;white-space:nowrap}
+.chip.off{opacity:.55}
+.chip.pri-high{background:#fbe3dc;border-color:#e9a48d;color:#a3401f}
+.chip.pri-med{background:#fdf0d5;border-color:#e6c47e;color:#8a5a00}
+.chip.pri-low{background:#e8eef3;border-color:#b9c8d4;color:#4b6274}
+.chip.week{background:#e3efe9;border-color:#93c2ab;color:#1f6b52}
+.chip.cur{background:#e1ecfb;border-color:#93b4e6;color:#1d4f91}
+.chip.over{background:#fbe3dc;border-color:#e9a48d;color:#a3401f}
+.chip.soon{background:#fdf0d5;border-color:#e6c47e;color:#8a5a00}
+.chip.x{color:#a3401f}
+.add{color:var(--muted);font-size:13px;cursor:pointer;padding:4px 2px}
+input.ed,textarea.ed,select.ed{font:inherit;width:100%;border:2px solid var(--accent);border-radius:6px;padding:4px 7px;background:var(--card);color:var(--text)}
+dialog{border:1px solid var(--border);border-radius:12px;padding:18px;max-width:440px;width:92vw}
+dialog label{display:block;font-size:12px;color:var(--text2);margin:10px 0 3px}
+dialog input{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:6px}
+dialog p{font-size:13px;color:var(--text2);margin:6px 0}
+@media (max-width:700px){.board{flex-direction:column}.col{flex-basis:auto;width:100%}header{gap:6px}h1{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>RiskSpan Priorities</h1>
+  <div class="seg" id="views">
+    <button data-v="board" class="on">Board</button><button data-v="week">This Week</button><button data-v="dates">By Date</button>
+  </div>
+  <div class="seg" id="filters">
+    <button data-f="all" class="on">All</button><button data-f="high">High</button><button data-f="cur">Current</button><button data-f="old">Older</button>
+  </div>
+  <span class="spacer"></span>
+  <span id="status"></span>
+  <button class="btn" id="reloadBtn" title="Pull latest from GitHub">Refresh</button>
+  <button class="btn" id="setBtn">Settings</button>
+</header>
+<main id="main"></main>
+
+<dialog id="dlg">
+  <form method="dialog" id="setForm">
+    <strong>GitHub connection</strong>
+    <p>Stored only in this browser. Use a fine-grained token limited to the data repo, with Contents: Read and write.</p>
+    <label>Owner</label><input name="owner" required>
+    <label>Repo</label><input name="repo" required>
+    <label>Branch</label><input name="branch" required>
+    <label>File path</label><input name="path" required>
+    <label>Token</label><input name="token" type="password" required autocomplete="off">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="ok">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const DEFAULTS = { owner: 'vablock-cpu', repo: 'riskspan-priorities', branch: 'main', path: 'TASKS.md', token: '' };
+const store = {
+  get() { try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('rsp.cfg') || '{}')); } catch (e) { return { ...DEFAULTS }; } },
+  set(c) { try { localStorage.setItem('rsp.cfg', JSON.stringify(c)); } catch (e) {} },
+  pref(k, v) { try { if (v === undefined) return localStorage.getItem('rsp.' + k); localStorage.setItem('rsp.' + k, v); } catch (e) { return null; } }
+};
+let cfg = store.get();
+let sections = [];       // [{name, tasks:[...]}]
+let sha = null;          // sha of the file we last loaded
+let lastText = '';       // text we last loaded or saved
+let dirty = false, saving = false, saveTimer = null;
+let view = store.pref('view') || 'board';
+let filter = store.pref('filter') || 'all';
+
+const $ = s => document.querySelector(s);
+const statusEl = $('#status');
+function status(msg, err) { statusEl.textContent = msg; statusEl.className = err ? 'err' : ''; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+// ---------- markdown format (same as the hosted board) ----------
+function extractMeta(str) {
+  const m = { priority: null, due: null, week: false, current: false };
+  m.rest = (str || '')
+    .replace(/\{(high|med|low)\}/gi, (_, p) => { m.priority = p.toLowerCase(); return ''; })
+    .replace(/\{due (\d{4}-\d{2}-\d{2})\}/gi, (_, d) => { m.due = d; return ''; })
+    .replace(/\{week\}/gi, () => { m.week = true; return ''; })
+    .replace(/\{current\}/gi, () => { m.current = true; return ''; })
+    .replace(/\s{2,}/g, ' ').trim().replace(/^-\s*$/, '');
+  return m;
+}
+function parse(md) {
+  const out = []; let sec = null, task = null;
+  for (const line of md.split(/\r?\n/)) {
+    const h = line.match(/^## \*{0,2}(.+?)\*{0,2}\s*$/);
+    if (h) { sec = { name: h[1].trim(), tasks: [] }; out.push(sec); task = null; continue; }
+    if (!sec) continue;
+    if (/^- \[[ xX]\]/.test(line)) {
+      const checked = /^- \[[xX]\]/.test(line);
+      const text = line.replace(/^- \[[ xX]\]\s*/, '');
+      let title = text, note = '';
+      const b = text.match(/^\*\*(.+?)\*\*(.*)$/);
+      if (b) { title = b[1]; note = b[2].replace(/^\s*-\s*/, '').trim(); }
+      const m = extractMeta(note);
+      task = { title, note: m.rest, priority: m.priority, due: m.due, week: m.week, current: m.current, checked, subtasks: [] };
+      sec.tasks.push(task);
+    } else if (task && /^\s+- \[[ xX]\]/.test(line)) {
+      const m = extractMeta(line.replace(/^\s+- \[[ xX]\]\s*/, ''));
+      task.subtasks.push({ text: m.rest, checked: /\[[xX]\]/.test(line), due: m.due });
+    }
+  }
+  return out;
+}
+function serialize() {
+  let md = '# Tasks\n';
+  for (const s of sections) {
+    md += `\n## ${s.name}\n`;
+    for (const t of s.tasks) {
+      const meta = (t.priority ? ` {${t.priority}}` : '') + (t.due ? ` {due ${t.due}}` : '') + (t.week ? ' {week}' : '') + (t.current ? ' {current}' : '');
+      const body = ((t.note || '') + meta).trim();
+      md += `- [${t.checked ? 'x' : ' '}] **${t.title}**${body ? ' - ' + body : ''}\n`;
+      for (const st of t.subtasks) md += `  - [${st.checked ? 'x' : ' '}] ${st.text}${st.due ? ` {due ${st.due}}` : ''}\n`;
+    }
+  }
+  return md.trimEnd() + '\n';
+}
+
+// ---------- GitHub ----------
+function apiUrl() { return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.split('/').map(encodeURIComponent).join('/')}`; }
+function headers() { return { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; }
+function b64decode(b64) { const bin = atob(b64.replace(/\n/g, '')); const bytes = Uint8Array.from(bin, c => c.charCodeAt(0)); return new TextDecoder().decode(bytes); }
+function b64encode(text) { const bytes = new TextEncoder().encode(text); let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin); }
+
+async function fetchRemote() {
+  const r = await fetch(apiUrl() + `?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`, { headers: headers(), cache: 'no-store' });
+  if (r.status === 404) return { text: '# Tasks\n', sha: null };
+  if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  const j = await r.json();
+  return { text: b64decode(j.content), sha: j.sha };
+}
+async function pull(quiet) {
+  if (!cfg.token) { openSettings(); return; }
+  if (dirty || saving) return;
+  try {
+    if (!quiet) status('Loading...');
+    const { text, sha: s } = await fetchRemote();
+    if (dirty || saving) return;
+    if (s === sha && sections.length) { status('Up to date ' + time()); return; }
+    sha = s; lastText = text; sections = parse(text); render();
+    status('Loaded ' + time());
+  } catch (e) { status('Load failed: ' + e.message, true); }
+}
+async function push() {
+  if (!dirty || saving) return;
+  saving = true; dirty = false;
+  const text = serialize();
+  try {
+    status('Saving...');
+    let r = await put(text, sha);
+    if (r.status === 409 || r.status === 422) {
+      // someone else changed the file: reload theirs, keep ours as a conflict copy if different
+      const remote = await fetchRemote();
+      if (remote.text !== lastText) {
+        status('Changed elsewhere - reloaded; your last edit was not saved', true);
+        sha = remote.sha; lastText = remote.text; sections = parse(remote.text); render();
+        saving = false; return;
+      }
+      r = await put(text, remote.sha);
+    }
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    const j = await r.json(); sha = j.content.sha; lastText = text;
+    status('Saved ' + time());
+  } catch (e) { dirty = true; status('Save failed: ' + e.message, true); }
+  saving = false;
+  if (dirty) schedule();
+}
+function put(text, s) {
+  const body = { message: 'Update priorities (app)', content: b64encode(text), branch: cfg.branch };
+  if (s) body.sha = s;
+  return fetch(apiUrl(), { method: 'PUT', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+function schedule() { clearTimeout(saveTimer); saveTimer = setTimeout(push, 800); }
+function changed() { dirty = true; status('Unsaved...'); render(); schedule(); }
+function time() { return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+
+// ---------- rendering ----------
+function dueInfo(d) {
+  if (!d) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dt = new Date(d + 'T00:00:00'); const days = Math.round((dt - today) / 864e5);
+  const lab = dt.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
+  return { cls: days < 0 ? 'over' : days <= 7 ? 'soon' : '', label: (days < 0 ? 'Overdue ' : 'Due ') + lab, days };
+}
+function passes(t) {
+  if (filter === 'high') return t.priority === 'high';
+  if (filter === 'cur') return t.current;
+  if (filter === 'old') return !t.current;
+  return true;
+}
+function card(t, s, showSec) {
+  const el = document.createElement('div');
+  el.className = 'card' + (t.priority ? ' pri-' + t.priority : '') + (t.current ? ' cur' : '') + (t.checked ? ' done' : '');
+  const di = dueInfo(t.due);
+  const pl = { high: 'High', med: 'Medium', low: 'Low' }[t.priority];
+  el.innerHTML =
+    (showSec ? `<div class="sec">${esc(s.name)}</div>` : '') +
+    `<div class="row"><span class="cb ${t.checked ? 'on' : ''}" data-a="toggle"></span><div class="title" data-a="title">${esc(t.title)}</div></div>` +
+    `<div class="note ${t.note ? '' : 'empty'}" data-a="note">${t.note ? esc(t.note) : '+ note'}</div>` +
+    (t.subtasks.length ? '<div class="subs">' + t.subtasks.map((st, i) => {
+      const sd = dueInfo(st.due);
+      return `<div class="sub ${st.checked ? 'done' : ''}"><span class="cb ${st.checked ? 'on' : ''}" data-a="stoggle" data-i="${i}"></span><span class="t" data-a="sedit" data-i="${i}">${esc(st.text)}</span>${sd ? `<span class="chip ${sd.cls}">${sd.label}</span>` : ''}</div>`;
+    }).join('') + '</div>' : '') +
+    `<div class="chips">
+      <span class="chip ${t.priority ? 'pri-' + t.priority : 'off'}" data-a="pri">${pl ? pl : '+ Priority'}</span>
+      <span class="chip ${di ? di.cls : 'off'}" data-a="due">${di ? di.label : '+ Due'}</span>
+      <span class="chip ${t.week ? 'week' : 'off'}" data-a="week">${t.week ? 'This week' : '+ Week'}</span>
+      <span class="chip ${t.current ? 'cur' : 'off'}" data-a="cur">${t.current ? 'Current' : '+ Current'}</span>
+      <span class="chip off" data-a="sadd">+ Subtask</span>
+      <span class="chip off" data-a="move">Move</span>
+      <span class="chip off x" data-a="del">Delete</span>
+    </div>`;
+  el.addEventListener('click', e => act(e, t, s, el));
+  return el;
+}
+function render() {
+  const main = $('#main'); main.innerHTML = '';
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', b.dataset.f === filter));
+  if (view === 'board') {
+    const board = document.createElement('div'); board.className = 'board';
+    for (const s of sections) {
+      const col = document.createElement('div'); col.className = 'col';
+      const list = s.tasks.filter(passes);
+      col.innerHTML = `<h2><span>${esc(s.name)}</span><span>${list.filter(t => !t.checked).length}</span></h2>`;
+      list.forEach(t => col.appendChild(card(t, s)));
+      const add = document.createElement('div'); add.className = 'add'; add.textContent = '+ Add task';
+      add.onclick = () => inlineInput(add, '', v => { if (v) { s.tasks.unshift({ title: v, note: '', priority: null, due: null, week: false, current: false, checked: false, subtasks: [] }); changed(); } else render(); });
+      col.appendChild(add);
+      board.appendChild(col);
+    }
+    main.appendChild(board);
+  } else {
+    const wrap = document.createElement('div'); wrap.className = 'flat';
+    const all = []; sections.forEach(s => s.tasks.forEach(t => { if (!t.checked && passes(t)) all.push([t, s]); }));
+    const rank = { high: 0, med: 1, low: 2 };
+    let groups = [];
+    if (view === 'week') {
+      groups.push(['This week', all.filter(([t]) => t.week).sort((a, b) => (rank[a[0].priority] ?? 3) - (rank[b[0].priority] ?? 3))]);
+    } else {
+      const first = t => [t.due, ...t.subtasks.filter(x => !x.checked).map(x => x.due)].filter(Boolean).sort()[0];
+      const b = { 'Overdue': [], 'Next 7 days': [], 'Later': [], 'No date': [] };
+      all.forEach(p => { const d = first(p[0]); if (!d) b['No date'].push(p); else { const n = dueInfo(d).days; b[n < 0 ? 'Overdue' : n <= 7 ? 'Next 7 days' : 'Later'].push(p); } p.k = d || '9'; });
+      Object.values(b).forEach(l => l.sort((x, y) => x.k.localeCompare(y.k)));
+      groups = Object.entries(b);
+    }
+    groups.forEach(([name, list]) => {
+      if (!list.length) return;
+      const g = document.createElement('div'); g.className = 'grp'; g.textContent = `${name} (${list.length})`; wrap.appendChild(g);
+      list.forEach(([t, s]) => wrap.appendChild(card(t, s, true)));
+    });
+    if (!wrap.children.length) wrap.innerHTML = '<p style="color:var(--muted)">Nothing here.</p>';
+    main.appendChild(wrap);
+  }
+}
+function inlineInput(el, val, done, multi) {
+  const inp = document.createElement(multi ? 'textarea' : 'input'); inp.className = 'ed'; inp.value = val;
+  el.replaceWith(inp); inp.focus(); let fin = false;
+  const finish = ok => { if (fin) return; fin = true; ok ? done(inp.value.trim()) : render(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true); } if (e.key === 'Escape') finish(false); });
+  inp.addEventListener('blur', () => finish(true));
+}
+function act(e, t, s, el) {
+  const a = e.target.dataset.a; if (!a) return;
+  const i = +e.target.dataset.i;
+  if (a === 'toggle') { t.checked = !t.checked; changed(); }
+  else if (a === 'stoggle') { t.subtasks[i].checked = !t.subtasks[i].checked; changed(); }
+  else if (a === 'title') inlineInput(e.target, t.title, v => { if (v) t.title = v; changed(); });
+  else if (a === 'note') inlineInput(e.target, t.note, v => { t.note = v; changed(); }, true);
+  else if (a === 'sedit') inlineInput(e.target, t.subtasks[i].text, v => { if (v) t.subtasks[i].text = v; else t.subtasks.splice(i, 1); changed(); });
+  else if (a === 'sadd') { const holder = document.createElement('div'); el.appendChild(holder); inlineInput(holder, '', v => { if (v) { t.subtasks.push({ text: v, checked: false, due: null }); changed(); } else render(); }); }
+  else if (a === 'pri') { const o = [null, 'high', 'med', 'low']; t.priority = o[(o.indexOf(t.priority) + 1) % 4]; changed(); }
+  else if (a === 'week') { t.week = !t.week; changed(); }
+  else if (a === 'cur') { t.current = !t.current; changed(); }
+  else if (a === 'due') {
+    const inp = document.createElement('input'); inp.type = 'date'; inp.className = 'ed'; inp.style.width = 'auto'; inp.value = t.due || '';
+    e.target.replaceWith(inp); inp.focus(); try { inp.showPicker && inp.showPicker(); } catch (x) {}
+    let fin = false; const f = () => { if (fin) return; fin = true; t.due = inp.value || null; changed(); };
+    inp.addEventListener('change', f); inp.addEventListener('blur', f);
+  }
+  else if (a === 'move') {
+    const sel = document.createElement('select'); sel.className = 'ed'; sel.style.width = 'auto';
+    sel.innerHTML = sections.map((x, k) => `<option value="${k}" ${x === s ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+    e.target.replaceWith(sel); sel.focus();
+    const f = () => { const to = sections[+sel.value]; if (to !== s) { s.tasks.splice(s.tasks.indexOf(t), 1); to.tasks.unshift(t); changed(); } else render(); };
+    sel.addEventListener('change', f); sel.addEventListener('blur', () => render());
+  }
+  else if (a === 'del') { if (confirmDelete(t)) { s.tasks.splice(s.tasks.indexOf(t), 1); changed(); } }
+}
+function confirmDelete(t) {
+  // two-click delete instead of a browser dialog
+  if (t._del && Date.now() - t._del < 3000) return true;
+  t._del = Date.now(); status('Click Delete again to remove "' + t.title + '"'); return false;
+}
+
+// ---------- settings + wiring ----------
+function openSettings() {
+  const f = $('#setForm'); for (const k of Object.keys(DEFAULTS)) f.elements[k].value = cfg[k] || '';
+  $('#dlg').showModal();
+}
+$('#dlg').addEventListener('close', () => {
+  if ($('#dlg').returnValue !== 'ok') return;
+  const f = $('#setForm'); for (const k of Object.keys(DEFAULTS)) cfg[k] = f.elements[k].value.trim();
+  store.set(cfg); sha = null; pull();
+});
+$('#setBtn').onclick = openSettings;
+$('#reloadBtn').onclick = () => { sha = null; pull(); };
+$('#views').onclick = e => { if (e.target.dataset.v) { view = e.target.dataset.v; store.pref('view', view); render(); } };
+$('#filters').onclick = e => { if (e.target.dataset.f) { filter = e.target.dataset.f; store.pref('filter', filter); render(); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(true); });
+setInterval(() => { if (!document.hidden) pull(true); }, 60000);
+window.addEventListener('beforeunload', e => { if (dirty || saving) { e.preventDefault(); e.returnValue = ''; } });
+render(); pull();
+</script>
+</body>
+</html>
