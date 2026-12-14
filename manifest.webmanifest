@@ -1,12 +1,11 @@
 {
   "id": "./",
-  "name": "RiskSpan Priorities",
+  "name": "Priorities",
   "short_name": "Priorities",
-  "description": "Personal priorities board backed by a private GitHub repo.",
+  "description": "Work, United Loudoun and Personal lists, backed by private GitHub repos.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
   "background_color": "#faf9f5",
   "theme_color": "#faf9f5",
   "icons": [
