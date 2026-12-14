@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#faf9f5">
+<meta name="apple-mobile-web-app-title" content="Priorities">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>RiskSpan Priorities</title>
 <style>
 :root{--bg:#faf9f5;--card:#fff;--bg2:#f0eee6;--border:#e3e0d6;--text:#1f1e1b;--text2:#55534c;--muted:#8a877e;--accent:#d97757;--shadow:rgba(0,0,0,.06)}
@@ -106,7 +110,7 @@ let sections = [];       // [{name, tasks:[...]}]
 let sha = null;          // sha of the file we last loaded
 let lastText = '';       // text we last loaded or saved
 let dirty = false, saving = false, saveTimer = null;
-let view = store.pref('view') || 'board';
+let view = ['board', 'week', 'dates'].find(v => v === new URLSearchParams(location.search).get('view')) || store.pref('view') || 'board';
 let filter = store.pref('filter') || 'all';
 
 const $ = s => document.querySelector(s);
@@ -356,6 +360,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) pull
 setInterval(() => { if (!document.hidden) pull(true); }, 60000);
 window.addEventListener('beforeunload', e => { if (dirty || saving) { e.preventDefault(); e.returnValue = ''; } });
 render(); pull();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
 </html>
