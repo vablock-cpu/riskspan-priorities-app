@@ -34,8 +34,16 @@ h1{font-size:17px;margin:0 6px 0 0;white-space:nowrap}
 #status{font-size:12px;color:var(--muted)}
 #status.err{color:#a3401f}
 main{padding:14px}
-.board{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:20px}
-.col{flex:0 0 320px;background:var(--bg2);border-radius:12px;padding:10px}
+/* board fills the window: horizontal scrollbar always at the window's bottom edge, columns scroll on their own */
+main.boardview{padding-bottom:0}
+.board{display:flex;gap:14px;align-items:flex-start;overflow-x:scroll;overflow-y:hidden;height:calc(100vh - var(--hdr, 60px) - 14px);padding-bottom:8px}
+.col{flex:0 0 320px;background:var(--bg2);border-radius:12px;padding:10px;max-height:100%;overflow-y:auto}
+.board::-webkit-scrollbar{height:14px}
+.board::-webkit-scrollbar-track{background:var(--bg2);border-radius:7px}
+.board::-webkit-scrollbar-thumb{background:#c9c5b9;border-radius:7px;border:3px solid var(--bg2)}
+.board::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+.col::-webkit-scrollbar{width:8px}
+.col::-webkit-scrollbar-thumb{background:#d6d2c6;border-radius:4px}
 .col.newsec{background:transparent;border:1px dashed var(--border)}
 .col.errcol{background:#fbe3dc}
 .flat{max-width:720px;margin:0 auto}
@@ -79,7 +87,7 @@ dialog p{font-size:13px;color:var(--text2);margin:6px 0}
 .lrow{display:grid;grid-template-columns:1.1fr 1.6fr 1.2fr .7fr 1.2fr auto;gap:6px;align-items:end;margin-top:8px}
 .lrow label{margin:0 0 3px}
 .lrow .rm{border:0;background:none;color:#a3401f;cursor:pointer;font-size:16px;padding:6px}
-@media (max-width:700px){.board{flex-direction:column}.col{flex-basis:auto;width:100%}header{gap:6px}h1{width:100%}.lrow{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){.board{flex-direction:column;height:auto;overflow:visible}.col{max-height:none;overflow:visible}.col{flex-basis:auto;width:100%}header{gap:6px}h1{width:100%}.lrow{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -390,6 +398,7 @@ function errColumn(d) {
 function render() {
   renderTabs();
   const main = $('#main'); main.innerHTML = '';
+  main.classList.toggle('boardview', view === 'board');
   const vis = visibleDocs();
   if (view === 'board') {
     const board = document.createElement('div'); board.className = 'board';
@@ -539,6 +548,9 @@ $('#filters').onclick = e => { if (e.target.dataset.f) { filter = e.target.datas
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pullAll(true); });
 setInterval(() => { if (!document.hidden) pullAll(true); }, 60000);
 window.addEventListener('beforeunload', e => { if (Object.values(docs).some(d => d.dirty || d.saving)) { e.preventDefault(); e.returnValue = ''; } });
+// keep the board sized to the space under the (possibly wrapping) header
+const setHdr = () => document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px');
+new ResizeObserver(setHdr).observe(document.querySelector('header')); setHdr();
 render(); pullAll(false, true);
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
