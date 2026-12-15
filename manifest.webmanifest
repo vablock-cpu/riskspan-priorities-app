@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Priorities",
   "short_name": "Priorities",
-  "description": "Work, United Loudoun and Personal lists, backed by private GitHub repos.",
+  "description": "Work, United Loudoun, Personal and LVE HOA lists, backed by private GitHub repos.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

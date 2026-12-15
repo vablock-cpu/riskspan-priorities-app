@@ -119,19 +119,26 @@ dialog p{font-size:13px;color:var(--text2);margin:6px 0}
 const DEFAULT_LISTS = [
   { id: 'work', name: 'Work', owner: 'vablock-cpu', repo: 'riskspan-priorities', branch: 'main', path: 'TASKS.md', token: '' },
   { id: 'ul', name: 'United Loudoun', owner: 'vablock-cpu', repo: 'organizer', branch: 'main', path: 'united-loudoun.md', token: '' },
-  { id: 'personal', name: 'Personal', owner: 'vablock-cpu', repo: 'organizer', branch: 'main', path: 'personal.md', token: '' }
+  { id: 'personal', name: 'Personal', owner: 'vablock-cpu', repo: 'organizer', branch: 'main', path: 'personal.md', token: '' },
+  { id: 'hoa', name: 'LVE HOA', owner: 'vablock-cpu', repo: 'organizer', branch: 'main', path: 'lve-hoa.md', token: '' }
 ];
+const CFG_VERSION = 2;
+function upgradeCfg(c) {
+  // v2 adds the LVE HOA list to settings saved by earlier versions (once; removing it later sticks)
+  if ((c.v || 1) < 2 && !c.lists.some(l => l.repo === 'organizer' && l.path === 'lve-hoa.md')) c.lists.push({ ...DEFAULT_LISTS[3] });
+  c.v = CFG_VERSION; return c;
+}
 const ls = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 function loadCfg() {
-  try { const c = JSON.parse(ls.get('org.cfg') || 'null'); if (c && Array.isArray(c.lists)) return c; } catch (e) {}
+  try { const c = JSON.parse(ls.get('org.cfg') || 'null'); if (c && Array.isArray(c.lists)) return upgradeCfg(c); } catch (e) {}
   // first run: carry over the single-list settings from the earlier version
   let old = {}; try { old = JSON.parse(ls.get('rsp.cfg') || '{}'); } catch (e) {}
   const lists = DEFAULT_LISTS.map(l => ({ ...l }));
   if (old.owner && old.repo) Object.assign(lists[0], { owner: old.owner, repo: old.repo, branch: old.branch || 'main', path: old.path || 'TASKS.md' });
-  return { token: old.token || '', lists };
+  return { v: CFG_VERSION, token: old.token || '', lists };
 }
 let cfg = loadCfg();
 function saveCfg() { ls.set('org.cfg', JSON.stringify(cfg)); }
@@ -512,7 +519,7 @@ $('#dlg').addEventListener('close', () => {
     while (used.has(id)) id += '-2'; used.add(id);
     return { id, name: g('name'), owner, repo, path: g('path'), branch: g('branch') || 'main', token: g('token') };
   });
-  cfg = { token: $('#setForm').elements.token.value.trim(), lists };
+  cfg = { v: CFG_VERSION, token: $('#setForm').elements.token.value.trim(), lists };
   saveCfg(); makeDocs(); render(); pullAll(false, true);
 });
 
