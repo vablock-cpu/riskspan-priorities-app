@@ -21,6 +21,13 @@ h1{font-size:17px;margin:0 6px 0 0;white-space:nowrap}
 .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px var(--shadow)}
 #lists button.on{color:var(--accent);font-weight:600}
 .spacer{flex:1}
+.badge{display:inline-block;min-width:17px;padding:0 5px;margin-left:3px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;line-height:17px;text-align:center}
+#cap{display:flex;gap:4px;align-items:center}
+#cap input,#cap select{font:inherit;font-size:13px;border:1px solid var(--border);border-radius:7px;padding:5px 8px;background:var(--card);color:var(--text)}
+#cap input{width:230px}
+#cap input:focus{outline:none;border-color:var(--accent)}
+.chip.src{text-decoration:none;background:#eef0fb;border-color:#b8bfe6;color:#38449a}
+.note a{color:#1d4f91}
 .btn{border:1px solid var(--border);background:var(--card);font:inherit;font-size:13px;padding:5px 11px;border-radius:7px;cursor:pointer;color:var(--text)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.small{font-size:12px;padding:3px 8px}
@@ -85,6 +92,7 @@ dialog p{font-size:13px;color:var(--text2);margin:6px 0}
   <div class="seg" id="filters">
     <button data-f="all">All</button><button data-f="high">High</button><button data-f="cur">Current</button><button data-f="old">Older</button>
   </div>
+  <form id="cap" autocomplete="off"><input id="capText" placeholder="Quick add to Inbox…" aria-label="Quick add to Inbox"><select id="capList" aria-label="Which list"></select></form>
   <span class="spacer"></span>
   <span id="status"></span>
   <button class="btn" id="reloadBtn" title="Pull latest from GitHub">Refresh</button>
@@ -166,8 +174,9 @@ function showStatus(note) {
 
 // ---------- markdown format ----------
 function extractMeta(str) {
-  const m = { priority: null, due: null, week: false, current: false };
+  const m = { priority: null, due: null, week: false, current: false, src: null };
   m.rest = (str || '')
+    .replace(/\{src (https?:\/\/[^\s}]+)\}/gi, (_, u) => { m.src = u; return ''; })
     .replace(/\{(high|med|low)\}/gi, (_, p) => { m.priority = p.toLowerCase(); return ''; })
     .replace(/\{due (\d{4}-\d{2}-\d{2})\}/gi, (_, d) => { m.due = d; return ''; })
     .replace(/\{week\}/gi, () => { m.week = true; return ''; })
@@ -191,7 +200,7 @@ function parse(md, fallbackTitle) {
       const b = text.match(/^\*\*(.+?)\*\*(.*)$/);
       if (b) { title = b[1]; note = b[2].replace(/^\s*-\s*/, '').trim(); }
       const m = extractMeta(note);
-      task = { title, note: m.rest, priority: m.priority, due: m.due, week: m.week, current: m.current, checked, subtasks: [], extra: [] };
+      task = { title, note: m.rest, priority: m.priority, due: m.due, week: m.week, current: m.current, src: m.src, checked, subtasks: [], extra: [] };
       sec.tasks.push(task);
     } else if (task && /^\s+- \[[ xX]\]/.test(line)) {
       const m = extractMeta(line.replace(/^\s+- \[[ xX]\]\s*/, ''));
@@ -210,7 +219,7 @@ function serialize(d) {
   for (const s of d.sections) {
     md += `\n## ${s.name}\n`;
     for (const t of s.tasks) {
-      const meta = (t.priority ? ` {${t.priority}}` : '') + (t.due ? ` {due ${t.due}}` : '') + (t.week ? ' {week}' : '') + (t.current ? ' {current}' : '');
+      const meta = (t.priority ? ` {${t.priority}}` : '') + (t.due ? ` {due ${t.due}}` : '') + (t.week ? ' {week}' : '') + (t.current ? ' {current}' : '') + (t.src ? ` {src ${t.src}}` : '');
       const body = ((t.note || '') + meta).trim();
       md += `- [${t.checked ? 'x' : ' '}] **${t.title}**${body ? ' - ' + body : ''}\n`;
       for (const st of t.subtasks) md += `  - [${st.checked ? 'x' : ' '}] ${st.text}${st.due ? ` {due ${st.due}}` : ''}\n`;
@@ -314,7 +323,17 @@ function passes(t) {
   if (filter === 'old') return !t.current;
   return true;
 }
-function newTask(title) { return { title, note: '', priority: null, due: null, week: false, current: false, checked: false, subtasks: [], extra: [] }; }
+function newTask(title) { return { title, note: '', priority: null, due: null, week: false, current: false, src: null, checked: false, subtasks: [], extra: [] }; }
+function linkify(s) { return esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 40 ? u.slice(0, 38) + '…' : u}</a>`); }
+function srcLabel(u) { return /mail\.google\./.test(u) ? '✉ Gmail' : /outlook\.|office\.com/.test(u) ? '✉ Outlook' : '↗ Source'; }
+function isInbox(s) { return /^inbox$/i.test(s.name); }
+function inboxCount(d) { return d.loaded ? d.sections.filter(isInbox).reduce((n, s) => n + s.tasks.filter(t => !t.checked).length, 0) : 0; }
+function capture(text, d) {
+  if (!d || !d.loaded) { showStatus('That list is not loaded yet'); return false; }
+  let s = d.sections.find(isInbox);
+  if (!s) { s = { name: 'Inbox', tasks: [], extra: [] }; d.sections.unshift(s); }
+  s.tasks.unshift(newTask(text)); changed(d); showStatus(`Added to ${d.l.name} Inbox`); return true;
+}
 function card(t, s, d, showSec) {
   const el = document.createElement('div');
   el.className = 'card' + (t.priority ? ' pri-' + t.priority : '') + (t.current ? ' cur' : '') + (t.checked ? ' done' : '');
@@ -324,12 +343,13 @@ function card(t, s, d, showSec) {
   el.innerHTML =
     (showSec ? `<div class="sec">${esc(label)}</div>` : '') +
     `<div class="row"><span class="cb ${t.checked ? 'on' : ''}" data-a="toggle"></span><div class="title" data-a="title">${esc(t.title)}</div></div>` +
-    `<div class="note ${t.note ? '' : 'empty'}" data-a="note">${t.note ? esc(t.note) : '+ note'}</div>` +
+    `<div class="note ${t.note ? '' : 'empty'}" data-a="note">${t.note ? linkify(t.note) : '+ note'}</div>` +
     (t.subtasks.length ? '<div class="subs">' + t.subtasks.map((st, i) => {
       const sd = dueInfo(st.due);
       return `<div class="sub ${st.checked ? 'done' : ''}"><span class="cb ${st.checked ? 'on' : ''}" data-a="stoggle" data-i="${i}"></span><span class="t" data-a="sedit" data-i="${i}">${esc(st.text)}</span>${sd ? `<span class="chip ${sd.cls}">${sd.label}</span>` : ''}</div>`;
     }).join('') + '</div>' : '') +
     `<div class="chips">
+      ${t.src ? `<a class="chip src" href="${esc(t.src)}" target="_blank" rel="noopener" title="Open the source">${srcLabel(t.src)}</a>` : ''}
       <span class="chip ${t.priority ? 'pri-' + t.priority : 'off'}" data-a="pri">${pl ? pl : '+ Priority'}</span>
       <span class="chip ${di ? di.cls : 'off'}" data-a="due">${di ? di.label : '+ Due'}</span>
       <span class="chip ${t.week ? 'week' : 'off'}" data-a="week">${t.week ? 'This week' : '+ Week'}</span>
@@ -342,7 +362,14 @@ function card(t, s, d, showSec) {
   return el;
 }
 function renderTabs() {
-  $('#lists').innerHTML = `<button data-l="all">All</button>` + cfg.lists.map(l => `<button data-l="${esc(l.id)}">${esc(l.name)}</button>`).join('');
+  const badge = n => n ? ` <span class="badge" title="Unchecked items in Inbox">${n}</span>` : '';
+  const total = Object.values(docs).reduce((n, d) => n + inboxCount(d), 0);
+  $('#lists').innerHTML = `<button data-l="all">All${badge(total)}</button>` + cfg.lists.map(l => `<button data-l="${esc(l.id)}">${esc(l.name)}${badge(docs[l.id] ? inboxCount(docs[l.id]) : 0)}</button>`).join('');
+  const cl = $('#capList'), keep = cl.value || ls.get('org.capList');
+  cl.innerHTML = cfg.lists.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
+  // follow the open list when you switch tabs; otherwise keep whatever was picked
+  cl.value = (cur !== renderTabs.lastCur && docs[cur]) ? cur : (docs[keep] ? keep : (cfg.lists[0] || {}).id);
+  renderTabs.lastCur = cur;
   document.querySelectorAll('#lists button').forEach(b => b.classList.toggle('on', b.dataset.l === cur));
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', b.dataset.f === filter));
@@ -491,6 +518,13 @@ $('#dlg').addEventListener('close', () => {
 
 // ---------- wiring ----------
 $('#setBtn').onclick = openSettings;
+$('#cap').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#capText').value.trim(); if (!v) return;
+  ls.set('org.capList', $('#capList').value);
+  if (capture(v, docs[$('#capList').value])) $('#capText').value = '';
+});
+$('#capList').onchange = () => ls.set('org.capList', $('#capList').value);
 $('#reloadBtn').onclick = () => { Object.values(docs).forEach(d => d.sha = null); pullAll(false, true); };
 $('#lists').onclick = e => { if (e.target.dataset.l) { cur = e.target.dataset.l; ls.set('org.list', cur); render(); } };
 $('#views').onclick = e => { if (e.target.dataset.v) { view = e.target.dataset.v; ls.set('org.view', view); render(); } };

@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and lets it open offline.
 // Only caches this site's own files (page, icons, manifest).
 // Never touches api.github.com, so tokens and task data are never cached here.
-const CACHE = 'priorities-shell-v2';
+const CACHE = 'priorities-shell-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png'];
